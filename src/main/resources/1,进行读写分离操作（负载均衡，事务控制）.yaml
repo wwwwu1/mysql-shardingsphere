@@ -1,0 +1,51 @@
+#模式配置
+mode:
+  type: Standalone
+  repository:
+    type: JDBC
+#数据源配置文件
+dataSources:
+  write_ds:
+    dataSourceClassName: com.zaxxer.hikari.HikariDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    jdbcUrl: jdbc:mysql://192.168.6.100:3308/db_user
+    username: root
+    password: 123456
+  read_ds_0:
+    dataSourceClassName: com.zaxxer.hikari.HikariDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    jdbcUrl: jdbc:mysql://192.168.6.100:3309/db_user
+    username: root
+    password: 123456
+  read_ds_1:
+    dataSourceClassName: com.zaxxer.hikari.HikariDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    jdbcUrl: jdbc:mysql://192.168.6.100:3310/db_user
+    username: root
+    password: 123456
+#读写规则设置,使用读写分离
+rules:
+  - !READWRITE_SPLITTING
+    dataSources:
+      readwrite_ds:
+        writeDataSourceName: write_ds
+        readDataSourceNames:
+          - read_ds_0
+          - read_ds_1
+        transactionalReadQueryStrategy: PRIMARY # 事务内读请求的路由策略，可选值：PRIMARY（路由至主库）、FIXED（同一事务内路由至固定数据源）、DYNAMIC（同一事务内路由至非固定数据源）。默认值：DYNAMIC
+        loadBalancerName: weight  #random123是起的别名，调用的是下面负载均衡的算法
+    loadBalancers:
+      random123:
+        type: RANDOM
+      round_robin:
+        type: ROUND_ROBIN
+      weight:
+        type: WEIGHT
+        props:
+            read_ds_0: 1
+            read_ds_1: 6
+
+#        负载均衡只有3个，随机random，round轮询，带权weight
+#控制台打印sql
+props:
+  sql-show: true
